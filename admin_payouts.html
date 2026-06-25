@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عمليات الصرف الخارجية</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0b0e14; color: white; padding: 20px; direction: rtl; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h2 { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; border-radius: 15px; margin-bottom: 20px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: rgba(255,255,255,0.05); border-radius: 10px; overflow: hidden; }
+        th, td { padding: 15px; text-align: right; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { background: #2d3748; }
+        .btn-retry { background: #8b5cf6; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; transition: 0.3s; }
+        .btn-retry:hover { background: #7c3aed; }
+        .back { display: inline-block; margin-top: 20px; color: #8b5cf6; text-decoration: none; border: 1px solid #8b5cf6; padding: 8px 20px; border-radius: 8px; cursor: pointer; }
+        .back:hover { background: #8b5cf6; color: white; }
+        .status-Pending { color: #fbbf24; }
+        .status-Completed { color: #4ade80; }
+        .status-Failed { color: #f87171; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>💸 عمليات الصرف الخارجية</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>المعرف</th>
+                    <th>الشبكة</th>
+                    <th>المبلغ</th>
+                    <th>الحالة</th>
+                    <th>إعادة المحاولة</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payouts %}
+                <tr>
+                    <td>{{ p.id }}</td>
+                    <td>{{ p.network }}</td>
+                    <td>{{ p.amount }} {{ p.currency }}</td>
+                    <td class="status-{{ p.status }}">{{ p.status }}</td>
+                    <!-- تم استخدام data-id لإصلاح الخط الأحمر الذي يظهر تحت {{ p.id }} -->
+                    <td><button class="btn-retry" data-id="{{ p.id }}">🔄 إعادة</button></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" style="text-align:center; padding:30px; opacity:0.6;">لا توجد سجلات صرف</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <!-- إضافة دالة الحماية للرابط -->
+        <a class="back" href="{{ url_for('admin.index') }}" onclick="return navigateTo(this.href)">← العودة للوحة التحكم</a>
+    </div>
+
+    <script>
+        // دالة حماية الروابط الآمنة
+        function navigateTo(url) {
+            if (url && url !== 'None' && url.trim() !== '') {
+                window.location.href = url;
+                return false;
+            }
+            return false;
+        }
+
+        // دالة إعادة محاولة الصرف (تم تحديثها لتعمل مع data-id وتزيل الخط الأحمر)
+        document.addEventListener('DOMContentLoaded', function() {
+            const retryButtons = document.querySelectorAll('.btn-retry');
+            retryButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // قراءة المعرف مباشرة من وسم data-id
+                    const id = this.getAttribute('data-id');
+                    
+                    if (confirm('هل أنت متأكد من إعادة محاولة الصرف لهذه العملية؟')) {
+                        fetch(`/admin/retry-payout/${id}`, {
+                            method: 'POST'
+                        })
+                        .then(response => {
+                            if (response.ok) {
+                                alert('🔄 تم بدء إعادة المحاولة بنجاح!');
+                                window.location.reload();
+                            } else {
+                                alert('❌ حدث خطأ في الخادم أثناء إعادة المحاولة.');
+                            }
+                        })
+                        .catch(() => {
+                            alert('❌ فشل الاتصال بالخادم، تأكد من الاتصال بالإنترنت.');
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
